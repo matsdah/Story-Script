@@ -176,33 +176,6 @@ src/main/bash/play.sh [.build/story.json]
 
 ---
 
-## Tests
-
-Casi todos son **tests de integración**; no se usa un framework de tests unitarios para C.
-
-```bash
-# Correr todos los tests
-src/main/bash/test.sh
-```
-
-Qué verifican:
-
-- **Casos válidos:** los programas de `src/test/c/accept/` deben compilar y terminar con `0`.
-- **Casos inválidos:** los programas de `src/test/c/reject/` deben terminar con un código distinto de cero, por errores sintácticos o semánticos.
-- **Generación de JSON:** después de compilar `01-linear-scene`, `.build/story.json` no puede quedar vacío. Si no se puede escribir, el compilador debe terminar con `1`.
-- **Guardado:** `SaveLoadTest.c` recorre los caminos de `14-nested-save`, guarda en cada pausa y comprueba que la partida cargada siga igual. No necesita pantalla.
-- **Prueba del reproductor:** compila `06-graphics` y abre el reproductor, con `xvfb-run` si no hay pantalla, para comprobar que no falle.
-
-### Correr un solo test
-
-```bash
-src/main/bash/run.sh src/test/c/accept/01-linear-scene; echo $?
-```
-
-Un `0` al final indica que el programa fue aceptado.
-
----
-
 ## Entorno de desarrollo con Docker
 
 ```bash
@@ -216,30 +189,4 @@ src/main/bash/test.sh
 # Al terminar, fuera del contenedor
 docker compose down
 ```
-
-- Archivo de Compose: `compose.yaml`
-- Dockerfile: `src/main/docker/compiler/Dockerfile` (Ubuntu 24.04, herramientas de compilación y headers de X11 y OpenGL para Raylib)
-- Admite un archivo `.env` opcional para `ENVIRONMENT`, `LOG_IGNORED_LEXEMES` y `LOGGING_LEVEL`.
-
----
-
-## Problemas frecuentes
-
-### «Story JSON not found»
-
-Corré `src/main/bash/run.sh <archivo>` antes de `play.sh`. El compilador es el que genera `.build/story.json`.
-
-### «Cannot open asset file», pantalla negra o sin audio
-
-Las rutas de los recursos son **relativas a la carpeta `.build/`**. Si tus archivos están en la raíz del repositorio, anteponé `../`:
-
-```story
-asset bg = "../src/test/assets/img/background.png";
-```
-
-### Agregar un archivo `.c`
-
-Hay que sumarlo a la lista `add_executable` de `CMakeLists.txt`, porque las fuentes nuevas **no** se detectan solas. El compilador y el reproductor tienen bloques separados.
-
----
 
