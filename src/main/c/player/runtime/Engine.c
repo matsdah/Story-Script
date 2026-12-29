@@ -512,6 +512,14 @@ Texture2D Engine_getSpriteTexture(const Engine * engine) {
 	return engine->spriteTexture;
 }
 
+const char * Engine_getBackgroundId(const Engine * engine) {
+	return engine != NULL ? engine->shownBackground : NULL;
+}
+
+const char * Engine_getSpriteId(const Engine * engine) {
+	return engine != NULL ? engine->shownSprite : NULL;
+}
+
 void Engine_updateAudio(Engine * engine) {
 	if (engine != NULL && engine->musicPlaying) {
 		UpdateMusicStream(engine->currentMusic);

@@ -71,7 +71,12 @@ if (CMAKE_C_COMPILER_ID STREQUAL "GNU")
 		src/main/c/player/runtime/StoryLoader.c
 		src/main/c/player/runtime/ExpressionEvaluator.c
 		src/main/c/player/runtime/Engine.c
+		src/main/c/player/view/TextLayout.c
+		src/main/c/player/view/StoryView.c
 	)
+
+	# The player looks for its fonts next to its own binary.
+	file(COPY src/main/resources/fonts DESTINATION ${CMAKE_BINARY_DIR})
 	target_link_libraries(Flex-Bison-Player raylib m)
 else ()
 	message(NOTICE "The C compiler is unknown.")

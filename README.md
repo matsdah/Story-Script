@@ -4,7 +4,7 @@
 
 Un lenguaje para escribir **novelas visuales**, con un compilador que revisa tu historia y un reproductor que la ejecuta.
 
-![El reproductor de StoryScript ofrece tres opciones al lector](docs/player.png)
+![Una partida de El farol del bosque, la historia de demostración, en el reproductor de StoryScript](docs/player.gif)
 
 ```story
 character "Aria" as aria color #FF5733;
@@ -58,7 +58,7 @@ src/main/bash/run.sh examples/demo.story
 src/main/bash/play.sh
 ```
 
-El archivo `examples/demo.story` usa **todas las construcciones del lenguaje**: personajes, recursos, escenas, diálogos, decisiones, condiciones, aritmética, `goto` y comandos multimedia.
+La historia de demostración, *El farol del bosque*, tiene tres finales y usa **todas las construcciones del lenguaje**. Está en `examples/demo.story`, y sus personajes y recursos se cargan desde `examples/elenco.story`.
 
 ---
 
@@ -111,7 +111,7 @@ set score -= 5;
 
 ### Escenas
 
-La historia se ejecuta dentro de escenas. La primera que se declara es el punto de entrada.
+La historia se ejecuta dentro de escenas. La primera que se declara es el punto de entrada, y el reproductor usa su nombre como título de la historia.
 
 ```story
 scene "NombreDeEscena" {
@@ -301,7 +301,9 @@ El analizador léxico apila el archivo cargado como entrada e incorpora sus decl
 
 | Módulo | Archivo | Responsabilidad |
 |--------|------|----------------|
-| **Punto de entrada** | `player/PlayerEntryPoint.c` | Inicia la ventana y el audio de Raylib, dibuja, atiende la entrada y cierra todo en el orden correcto. |
+| **Punto de entrada** | `player/PlayerEntryPoint.c` | Inicia la ventana y el audio de Raylib, atiende la entrada y cierra todo en el orden correcto. |
+| **Vista** | `player/view/StoryView.c` | Dibuja la portada, los diálogos, las decisiones y el final. |
+| **Texto** | `player/view/TextLayout.c` | Parte los textos en renglones según el ancho disponible. |
 | **Cargador** | `player/runtime/StoryLoader.c` | Convierte `story.json` en un modelo en memoria (`Story`, `Scene`, `Statement`, etc.). |
 | **Evaluador de expresiones** | `player/runtime/ExpressionEvaluator.c` | Evalúa expresiones enteras y condiciones con los valores actuales de las variables. |
 | **Motor** | `player/runtime/Engine.c` | Avanza la historia con una máquina de estados y una pila de contextos. Resuelve diálogos, decisiones, `if/else`, `goto`, `set` y los comandos multimedia. |
@@ -324,16 +326,22 @@ src/main/c/
       StoryLoader.c               # JSON → modelo en memoria
       ExpressionEvaluator.c       # Evaluador de expresiones y condiciones
       Engine.c                    # Máquina de estados de la historia
+    view/
+      StoryView.c                 # Todo lo que ve el lector
+      TextLayout.c                # Corte de renglones
     vendor/
       cJSON.c / cJSON.h           # Parser de JSON incluido
+
+src/main/resources/fonts/         # Tipografía Alegreya (licencia OFL)
 
 src/test/
   c/accept/                       # Tests de integración que deben compilar
   c/reject/                       # Tests de integración que deben fallar
-  assets/                         # Imágenes y audios generados para los tests
+  assets/                         # Imágenes y audios de la demostración y los tests, con sus generadores
 
 examples/
-  demo.story                      # Historia de demostración completa
+  demo.story                      # El farol del bosque, la historia de demostración
+  elenco.story                    # Sus personajes y recursos
 ```
 
 ---
@@ -373,6 +381,15 @@ src/main/bash/play.sh [.build/story.json]
 
 - El script detecta si no hay pantalla: cuando falta `DISPLAY` y `xvfb-run` está disponible, lo usa automáticamente.
 - Las rutas de los recursos en `story.json` son relativas a `.build/`.
+
+![Una decisión en el reproductor, con la opción elegida iluminada](docs/player.png)
+
+| Control | Acción |
+|---------|--------|
+| Clic, `Espacio` o `Enter` | Completa el texto y pasa al siguiente |
+| Mouse, `↑` `↓` y `Enter`, o `1` a `9` | Elige una opción |
+| `F5` / `F9` | Guarda / carga la partida (`.build/save.json`) |
+| `Esc` | Cierra el reproductor |
 
 ---
 
@@ -533,4 +550,4 @@ Mateo Andrioli, Antonio Valentinuzzi y [colaboradores](https://github.com/matsda
 
 ## Licencia
 
-[MIT](LICENSE.md). Basado en [Flex-Bison-Compiler](https://github.com/Alpha-Theta-Gamma-Mu/Flex-Bison-Compiler), de Agustín Golmar.
+[MIT](LICENSE.md). La tipografía [Alegreya](https://github.com/huertatipografica/Alegreya), de Juan Pablo del Peral, se distribuye con la [SIL Open Font License](src/main/resources/fonts/OFL.txt). Basado en [Flex-Bison-Compiler](https://github.com/Alpha-Theta-Gamma-Mu/Flex-Bison-Compiler), de Agustín Golmar.

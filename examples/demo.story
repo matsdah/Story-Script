@@ -1,71 +1,150 @@
-// Technical showcase demonstrating every language construct.
-// Compile: src/main/bash/run.sh examples/demo.story
-// Play:    src/main/bash/play.sh
+/*
+ * El farol del bosque
+ *
+ * Una historia corta con tres finales que usa todas las construcciones
+ * del lenguaje.
+ *
+ *   Compilar:  src/main/bash/run.sh examples/demo.story
+ *   Jugar:     src/main/bash/play.sh
+ */
 
-character "Narrator" as narr color #AAAAAA;
-character "Aria"     as aria color #FF5733;
-character "Guardian" as guard color #33AAFF;
+load "examples/elenco.story";
 
-asset bg_title  = "../src/test/assets/img/background.png";
-asset spr_aria  = "../src/test/assets/img/character.png";
-asset bgm_main  = "../src/test/assets/audio/music.wav";
-asset sfx_win   = "../src/test/assets/audio/effect.wav";
+set aceite = 2;      // Lo que queda en el farol de Aria.
+set aceite += 1;     // La medida que le regaló Don Elías.
+set confianza = 0;   // Cuánto confían en ella los que viven a oscuras.
 
-set score = 0;
-set bonus = 2;
-
-scene "Start" {
-    show background bg_title;
-    play music bgm_main;
-    narr "Welcome to the technical showcase.";
+// La primera escena es el punto de entrada, y su nombre es el título.
+scene "El farol del bosque" {
+    show background bg_bosque;
+    play music bgm_noche;
+    narr "Esta noche, por primera vez en cien años, el farol de la plaza no encendió.";
     show sprite spr_aria;
-    aria "Every DSL feature will be exercised in sequence.";
-    narr "Make a choice to mutate state variables.";
-    choice {
-        "Add bonus" {
-            set score += bonus;
-            aria "Score increased by bonus.";
-            goto "Check";
-        }
-        "Subtract penalty" {
-            set score -= 5;
-            aria "Score decreased by penalty.";
-            goto "Check";
-        }
-        "Double and add" {
-            set score = (bonus * 3) + 1;
-            aria "Score set via arithmetic expression.";
-            goto "Check";
-        }
-    }
+    aria "Don Elías dice que la llama se cansó. Yo digo que alguien se la llevó.";
+    aria "Tengo tres medidas de aceite y un bosque entero por delante. He salido con menos.";
+    goto "El guardián";
 }
 
-scene "Check" {
-    guard "Evaluating condition...";
-    if (score > 5) {
-        guard "High score detected.";
-        goto "Win";
-    } else {
-        guard "Score too low.";
-        goto "Lose";
-    }
-}
-
-scene "Win" {
-    aria "Congratulations! You triggered the win branch.";
-    play sound sfx_win;
-    narr "This demonstrates play sound, stop sound, and stop music.";
-    stop sound sfx_win;
+scene "El guardián" {
     hide sprite spr_aria;
-    stop music bgm_main;
+    narr "A mitad del sendero, una loma abre los ojos.";
+    play sound sfx_campana;
+    show sprite spr_musgo;
+    musgo "Bajá un poco esa luz, farolera. Acá hay quien duerme.";
+    musgo "Buscás la primera llama. Está en la cueva, detrás de las raíces, y no está sola. ¿Cómo pensás cruzar mi bosque?";
+    choice {
+        "Bajar la luz y caminar despacio" {
+            set confianza += 2;
+            musgo "Así se camina de noche. Voy a pedirles a los hongos que te esperen.";
+        }
+        "Subir la luz para ver mejor" {
+            set aceite -= 2;
+            musgo "Vas a ver más, es cierto. También te van a ver a vos.";
+        }
+        "Convidarles aceite a las luciérnagas" {
+            set aceite -= 1;
+            set confianza += 1;
+            narr "Toman una gota cada una. El claro se enciende de a puntitos.";
+            musgo "Hacía mucho que nadie les convidaba nada.";
+        }
+    }
+    goto "La encrucijada";
+}
+
+scene "La encrucijada" {
+    hide sprite spr_musgo;
+    narr "Más adelante el sendero se parte en dos: un puente de raíces y un arroyo que se oye pero no se ve.";
+    if (confianza >= 2) {
+        narr "Del lado del puente brilla una hilera de hongos. Musgo cumplió.";
+    } else {
+        set aceite -= 1;
+        narr "Nada indica el camino. El aceite baja mientras Aria duda.";
+    }
+    show sprite spr_aria;
+    aria "Bueno. Por algún lado hay que ir.";
+    choice {
+        "Cruzar por el puente de raíces" {
+            aria "Aguantá, puente. Peso poco y vuelvo pronto.";
+        }
+        "Seguir el ruido del agua" {
+            set aceite = aceite / 2;
+            narr "El arroyo le llega a la cintura. La mitad del aceite se va con la corriente.";
+        }
+    }
+    goto "La cueva";
+}
+
+scene "La cueva" {
+    hide sprite spr_aria;
+    show background bg_cueva;
+    narr "Adentro hace calor. Sobre una piedra arde la primera llama, chiquita y derecha.";
+    play sound sfx_campana;
+    show sprite spr_umbra;
+    umbra "Otra que viene a llevársela.";
+    umbra "Cada farol que prenden me corre de un lugar. De la plaza, de los patios, de abajo de las camas.";
+    umbra "Esta llama es lo único que me dejó quedarme cerca.";
+    goto "La sombra";
+}
+
+scene "La sombra" {
+    aria "No sabía que alguien vivía en lo oscuro.";
+    choice {
+        "Sentarse al lado de la llama" {
+            set confianza += 2;
+            narr "Aria apoya el farol en el piso y se sienta. Por un rato largo nadie dice nada.";
+            umbra "Nadie se había quedado antes.";
+        }
+        "Ofrecerle un trato" {
+            set confianza += 1;
+            aria "Una llama no se gasta por prender otra. Dejame encender mi farol y te quedás con la tuya.";
+            umbra "Eso dicen todos los que tienen farol.";
+        }
+        "Exigirle que la devuelva" {
+            set confianza -= 1;
+            aria "Esa llama es del pueblo. Devolvela.";
+            umbra "Exigir. Qué palabra tan iluminada.";
+        }
+    }
+    // La confianza vale el doble que el aceite.
+    set luz = (confianza * 2) + aceite;
+    if (luz >= 6) { goto "Dos llamas"; }
+    if (luz > 1)  { goto "Una llama prestada"; }
+    goto "A oscuras";
+}
+
+scene "Dos llamas" {
+    umbra "Llevate una. Dejame una.";
+    play sound sfx_campana;
+    narr "La primera llama se parte en dos y ninguna queda más chica.";
+    hide sprite spr_umbra;
+    show background bg_amanecer;
+    narr "Al amanecer, el farol de la plaza está encendido. Abajo, alguien dejó un rincón sin luz, con una silla.";
+    show sprite spr_aria;
+    aria "Es por si quiere venir.";
+    stop sound sfx_campana;
+    stop music bgm_noche;
     end;
 }
 
-scene "Lose" {
-    guard "You reached the lose branch.";
-    hide sprite spr_aria;
-    hide background bg_title;
-    stop music bgm_main;
-    narr "Showcase complete. End statement reached.";
+scene "Una llama prestada" {
+    umbra "Prendé tu farol y andate. La llama se queda conmigo.";
+    show background bg_amanecer;
+    show sprite spr_aria;
+    aria "Alcanza para la plaza. Por ahora alcanza.";
+    show sprite spr_musgo;
+    musgo "Lo prestado se devuelve, farolera. Ya conocés el camino.";
+    stop music bgm_noche;
+    end;
+}
+
+scene "A oscuras" {
+    stop music bgm_noche;
+    narr "Umbra cierra la mano. La llama se apaga como se cierra un ojo.";
+    hide sprite spr_umbra;
+    hide background bg_cueva;
+    narr "El farol de Aria dura tres pasos más.";
+    show sprite spr_musgo;
+    musgo "Dame la mano. De acá se sale despacio.";
+    narr "Mañana va a volver. Esta vez, sin levantar la voz.";
     end;
 }
