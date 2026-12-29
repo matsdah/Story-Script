@@ -23,7 +23,7 @@ scene "Cueva"  { aria "Valiente, pero arriesgado."; end; }
 
 - **Escribí** historias con caminos alternativos, personajes, decisiones, variables, condiciones, imágenes y sonido.
 - **Compilalas** con Flex y Bison. El análisis semántico detecta errores como saltar a una escena que no existe.
-- **Jugalas** en un reproductor hecho con Raylib, que lee el JSON generado.
+- **Jugalas** en un reproductor hecho con Raylib.
 
 Trabajo Práctico Especial de Teoría de Lenguajes y Autómatas, [ITBA](https://www.itba.edu.ar/) (Instituto Tecnológico de Buenos Aires).
 
@@ -223,23 +223,6 @@ docker compose down
 
 ---
 
-## Integración continua
-
-Workflow de GitHub Actions: `.github/workflows/pipeline.yaml`
-
-Se ejecuta en cada `push` y cuando un pull request se cierra o se reabre.
-
-Pasos:
-
-1. Instala las dependencias: `bison cmake flex gcc g++ git make xvfb`
-2. Instala los paquetes de X11 y OpenGL que necesita Raylib
-3. Da permisos de ejecución a los scripts
-4. Corre `build.sh`
-5. Corre `test.sh`
-6. Prueba el reproductor sin pantalla, en un paso aparte (**Player test**)
-
----
-
 ## Problemas frecuentes
 
 ### «Story JSON not found»
@@ -254,32 +237,9 @@ Las rutas de los recursos son **relativas a la carpeta `.build/`**. Si tus archi
 asset bg = "../src/test/assets/img/background.png";
 ```
 
-### Errores de pantalla o audio en Docker, CI o sin pantalla
-
-Raylib necesita una pantalla para funcionar. Si no hay una:
-
-- `play.sh` **detecta** que falta `DISPLAY` y usa `xvfb-run --auto-servernum`.
-- Si ejecutás el reproductor directamente, usá: `xvfb-run --auto-servernum ./.build/storyscript-player .build/story.json`
-- En contenedores sin placa de sonido puede no haber audio. El reproductor contempla ese caso.
-
-### AddressSanitizer informa fugas al salir
-
-El orden de cierre importa: `Engine_destroy` **debe** ejecutarse antes que `CloseAudioDevice()` y `CloseWindow()`. `PlayerEntryPoint.c` ya lo respeta, así que no cambies el orden de esas llamadas.
-
-### Advertencias «Clock skew detected» al compilar
-
-Se deben a diferencias de hora en el sistema de archivos de Docker o WSL. Se pueden ignorar.
-
 ### Agregar un archivo `.c`
 
 Hay que sumarlo a la lista `add_executable` de `CMakeLists.txt`, porque las fuentes nuevas **no** se detectan solas. El compilador y el reproductor tienen bloques separados.
 
 ---
 
-## Autores
-
-Mateo Andrioli, Antonio Valentinuzzi y [colaboradores](https://github.com/matsdah/StoryScript/graphs/contributors).
-
-## Licencia
-
-[MIT](LICENSE.md). La tipografía [Alegreya](https://github.com/huertatipografica/Alegreya), de Juan Pablo del Peral, se distribuye con la [SIL Open Font License](src/main/resources/fonts/OFL.txt). Basado en [Flex-Bison-Compiler](https://github.com/Alpha-Theta-Gamma-Mu/Flex-Bison-Compiler), de Agustín Golmar.
