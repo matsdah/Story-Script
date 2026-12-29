@@ -574,23 +574,14 @@ bool Engine_saveState(Engine * engine, const char * savePath) {
 			cJSON_AddStringToObject(pending, "actorId", engine->currentActorId);
 			cJSON_AddStringToObject(pending, "text", engine->currentDialogueText);
 		} else if (engine->currentChoices != NULL) {
-			Statement * choiceStmt = NULL;
-			for (Scene * sc = engine->story->scenes->head; sc != NULL && choiceStmt == NULL; sc = sc->next) {
-				for (Statement * st = sc->statements->head; st != NULL; st = st->next) {
-					if (st->kind == STMT_CHOICE && st->choice.options == engine->currentChoices) {
-						choiceStmt = st;
-						break;
-					}
-				}
-			}
+			/* The engine has already moved past the choice: it is the statement before the current one. */
+			const Context * ctx = &engine->stack[engine->stackTop];
+			Statement * choiceStmt = ctx->list->head;
+			while (choiceStmt != NULL && choiceStmt->next != ctx->current) choiceStmt = choiceStmt->next;
+			char * stmtPath = StoryLoader_encodeStatementPath(engine->story, choiceStmt);
 			cJSON_AddStringToObject(pending, "kind", "choice");
-			if (choiceStmt != NULL) {
-				char * stmtPath = StoryLoader_encodeStatementPath(engine->story, choiceStmt);
-				cJSON_AddStringToObject(pending, "statementPath", stmtPath != NULL ? stmtPath : "");
-				free(stmtPath);
-			} else {
-				cJSON_AddStringToObject(pending, "statementPath", "");
-			}
+			cJSON_AddStringToObject(pending, "statementPath", stmtPath != NULL ? stmtPath : "");
+			free(stmtPath);
 		}
 		cJSON_AddItemToObject(root, "pending", pending);
 	}
@@ -608,6 +599,42 @@ bool Engine_saveState(Engine * engine, const char * savePath) {
 	fclose(file);
 	free(json);
 	return true;
+}
+
+/* Reads the saved contexts. Fails if one of them is not in the story. */
+static bool _readStack(Story * story, cJSON * frames, Context * stack, int * stackTop) {
+	int count = cJSON_GetArraySize(frames);
+	if (!cJSON_IsArray(frames) || count == 0 || count > ENGINE_MAX_CONTEXTS) return false;
+	*stackTop = -1;
+	cJSON * frame = NULL;
+	cJSON_ArrayForEach(frame, frames) {
+		cJSON * index = cJSON_GetObjectItem(frame, "stmtIndex");
+		StatementList * list = StoryLoader_resolveListPath(story, cJSON_GetStringValue(cJSON_GetObjectItem(frame, "listPath")));
+		if (list == NULL || !cJSON_IsNumber(index)) return false;
+		/* A negative index means that the list has no statements left. */
+		Statement * current = StoryLoader_getStatementAtIndex(list, index->valueint);
+		if (current == NULL && index->valueint >= 0) return false;
+		(*stackTop)++;
+		stack[*stackTop].list = list;
+		stack[*stackTop].current = current;
+	}
+	return true;
+}
+
+/* Checks the line or the choice that was on screen. Sets the choices, or NULL for a line. */
+static bool _readPending(Story * story, cJSON * pending, ChoiceOption ** choices) {
+	*choices = NULL;
+	const char * kind = cJSON_GetStringValue(cJSON_GetObjectItem(pending, "kind"));
+	if (kind == NULL) return false;
+	if (strcmp(kind, "choice") == 0) {
+		Statement * stmt = StoryLoader_resolveStatementPath(story, cJSON_GetStringValue(cJSON_GetObjectItem(pending, "statementPath")));
+		if (stmt == NULL || stmt->kind != STMT_CHOICE) return false;
+		*choices = stmt->choice.options;
+		return *choices != NULL;
+	}
+	return strcmp(kind, "dialogue") == 0
+		&& cJSON_GetStringValue(cJSON_GetObjectItem(pending, "actorId")) != NULL
+		&& cJSON_GetStringValue(cJSON_GetObjectItem(pending, "text")) != NULL;
 }
 
 bool Engine_loadState(Engine * engine, const char * savePath) {
@@ -630,6 +657,18 @@ bool Engine_loadState(Engine * engine, const char * savePath) {
 
 	const char * savedSource = cJSON_GetStringValue(cJSON_GetObjectItem(root, "storySource"));
 	if (savedSource == NULL || engine->story->source == NULL || strcmp(savedSource, engine->story->source) != 0) {
+		cJSON_Delete(root);
+		return false;
+	}
+
+	/* Check the whole position before touching the current game. */
+	Context stack[ENGINE_MAX_CONTEXTS];
+	int stackTop = -1;
+	ChoiceOption * choices = NULL;
+	if (!cJSON_IsTrue(cJSON_GetObjectItem(root, "finished"))
+		&& (!_readStack(engine->story, cJSON_GetObjectItem(root, "stack"), stack, &stackTop)
+			|| !_readPending(engine->story, cJSON_GetObjectItem(root, "pending"), &choices))) {
+		fprintf(stderr, "Engine: the saved game '%s' does not match the story\n", savePath);
 		cJSON_Delete(root);
 		return false;
 	}
@@ -659,11 +698,8 @@ bool Engine_loadState(Engine * engine, const char * savePath) {
 		return true;
 	}
 
-	/* waitingForInput */
-	cJSON * waitingItem = cJSON_GetObjectItem(root, "waitingForInput");
-	if (cJSON_IsBool(waitingItem)) {
-		engine->waitingForInput = cJSON_IsTrue(waitingItem);
-	}
+	/* An unfinished story always stops at a line or a choice. */
+	engine->waitingForInput = true;
 
 	/* variables */
 	cJSON * vars = cJSON_GetObjectItem(root, "variables");
@@ -696,54 +732,17 @@ bool Engine_loadState(Engine * engine, const char * savePath) {
 	}
 
 	/* stack */
-	cJSON * stack = cJSON_GetObjectItem(root, "stack");
-	if (cJSON_IsArray(stack)) {
-		cJSON * frame = NULL;
-		cJSON_ArrayForEach(frame, stack) {
-			const char * listPath = cJSON_GetStringValue(cJSON_GetObjectItem(frame, "listPath"));
-			cJSON * idxObj = cJSON_GetObjectItem(frame, "stmtIndex");
-			if (listPath != NULL && cJSON_IsNumber(idxObj)) {
-				StatementList * list = StoryLoader_resolveListPath(engine->story, listPath);
-				if (list != NULL) {
-					_pushContext(engine, list);
-					if (engine->finished) {
-						/* stack overflow during push */
-						cJSON_Delete(root);
-						return false;
-					}
-					int idx = idxObj->valueint;
-					if (idx >= 0) {
-						engine->stack[engine->stackTop].current = StoryLoader_getStatementAtIndex(list, idx);
-					} else {
-						engine->stack[engine->stackTop].current = NULL;
-					}
-				}
-			}
-		}
-	}
+	memcpy(engine->stack, stack, sizeof(stack));
+	engine->stackTop = stackTop;
 
 	/* pending */
-	cJSON * pending = cJSON_GetObjectItem(root, "pending");
-	if (cJSON_IsObject(pending)) {
-		const char * kind = cJSON_GetStringValue(cJSON_GetObjectItem(pending, "kind"));
-		if (kind != NULL && strcmp(kind, "dialogue") == 0) {
-			const char * actorId = cJSON_GetStringValue(cJSON_GetObjectItem(pending, "actorId"));
-			const char * text = cJSON_GetStringValue(cJSON_GetObjectItem(pending, "text"));
-			if (actorId != NULL && text != NULL) {
-				engine->savedActorId = _strdup(actorId);
-				engine->savedDialogueText = _strdup(text);
-				engine->currentActorId = engine->savedActorId;
-				engine->currentDialogueText = engine->savedDialogueText;
-			}
-		} else if (kind != NULL && strcmp(kind, "choice") == 0) {
-			const char * stmtPath = cJSON_GetStringValue(cJSON_GetObjectItem(pending, "statementPath"));
-			if (stmtPath != NULL) {
-				Statement * stmt = StoryLoader_resolveStatementPath(engine->story, stmtPath);
-				if (stmt != NULL && stmt->kind == STMT_CHOICE) {
-					engine->currentChoices = stmt->choice.options;
-				}
-			}
-		}
+	engine->currentChoices = choices;
+	if (choices == NULL) {
+		cJSON * pending = cJSON_GetObjectItem(root, "pending");
+		engine->savedActorId = _strdup(cJSON_GetStringValue(cJSON_GetObjectItem(pending, "actorId")));
+		engine->savedDialogueText = _strdup(cJSON_GetStringValue(cJSON_GetObjectItem(pending, "text")));
+		engine->currentActorId = engine->savedActorId;
+		engine->currentDialogueText = engine->savedDialogueText;
 	}
 
 	cJSON_Delete(root);

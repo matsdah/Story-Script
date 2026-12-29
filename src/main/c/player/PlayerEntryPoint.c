@@ -93,7 +93,7 @@ const int main(const int length, const char ** arguments) {
 				StoryView_restartText(view);
 				StoryView_notify(view, "Partida cargada");
 			} else {
-				StoryView_notify(view, "No hay una partida guardada de esta historia");
+				StoryView_notify(view, "No se pudo cargar una partida de esta historia");
 			}
 		} else if (screen == SCREEN_TITLE) {
 			if (IsKeyPressed(KEY_SPACE) || IsKeyPressed(KEY_ENTER) || IsMouseButtonPressed(MOUSE_LEFT_BUTTON)) {

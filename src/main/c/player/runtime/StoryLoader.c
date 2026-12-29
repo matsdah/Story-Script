@@ -1,5 +1,7 @@
 #include "StoryLoader.h"
 #include "../vendor/cJSON.h"
+#include <stdarg.h>
+#include <stdbool.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -295,137 +297,135 @@ Actor * StoryLoader_findActor(Story * story, const char * id) {
 	return NULL;
 }
 
-/* ── Path encoding for save/load (stable identifiers across runs) ─── */
+/* ── Path encoding for save/load (stable identifiers across runs) ───
+ *
+ * A path starts at a scene and goes down one block at a time:
+ *
+ *     scene:<name>{/stmt:<i>/(then|else|opt:<j>)}      a statement list
+ *     <path of its list>/stmt:<i>                      a statement
+ */
+
+static char * _format(const char * format, ...) {
+	va_list arguments;
+	va_start(arguments, format);
+	int length = vsnprintf(NULL, 0, format, arguments);
+	va_end(arguments);
+	char * text = (char *) malloc(length + 1);
+	va_start(arguments, format);
+	vsnprintf(text, length + 1, format, arguments);
+	va_end(arguments);
+	return text;
+}
+
+/* Looks for a list or a statement inside a list, at any depth. The one that is not wanted is NULL. */
+static char * _findPath(const StatementList * list, const char * listPath, const StatementList * wantedList, const Statement * wantedStmt) {
+	if (list == NULL) return NULL;
+	if (list == wantedList) return _strdup(listPath);
+	char * found = NULL;
+	int stmtIdx = 0;
+	for (Statement * stmt = list->head; stmt != NULL && found == NULL; stmt = stmt->next, stmtIdx++) {
+		char * stmtPath = _format("%s/stmt:%d", listPath, stmtIdx);
+		if (stmt == wantedStmt) return stmtPath;
+		if (stmt->kind == STMT_IF) {
+			char * thenPath = _format("%s/then", stmtPath);
+			char * elsePath = _format("%s/else", stmtPath);
+			found = _findPath(stmt->if_.thenBlock, thenPath, wantedList, wantedStmt);
+			if (found == NULL) found = _findPath(stmt->if_.elseBlock, elsePath, wantedList, wantedStmt);
+			free(thenPath);
+			free(elsePath);
+		} else if (stmt->kind == STMT_CHOICE) {
+			int optIdx = 0;
+			for (ChoiceOption * opt = stmt->choice.options; opt != NULL && found == NULL; opt = opt->next, optIdx++) {
+				char * optPath = _format("%s/opt:%d", stmtPath, optIdx);
+				found = _findPath(opt->body, optPath, wantedList, wantedStmt);
+				free(optPath);
+			}
+		}
+		free(stmtPath);
+	}
+	return found;
+}
+
+static char * _encodePath(Story * story, const StatementList * list, const Statement * stmt) {
+	if (story == NULL || story->scenes == NULL) return NULL;
+	char * found = NULL;
+	for (Scene * s = story->scenes->head; s != NULL && found == NULL; s = s->next) {
+		char * scenePath = _format("scene:%s", s->name);
+		found = _findPath(s->statements, scenePath, list, stmt);
+		free(scenePath);
+	}
+	return found;
+}
+
+/* Follows the part of a path after the scene name. Sets the list or the statement where it ends. */
+static bool _followPath(StatementList * list, const char * rest, StatementList ** endList, Statement ** endStmt) {
+	*endList = NULL;
+	*endStmt = NULL;
+	while (*rest != '\0') {
+		int index = 0;
+		int length = 0;
+		if (sscanf(rest, "/stmt:%d%n", &index, &length) != 1) return false;
+		rest += length;
+		Statement * stmt = StoryLoader_getStatementAtIndex(list, index);
+		if (stmt == NULL) return false;
+		if (*rest == '\0') {
+			*endStmt = stmt;
+			return true;
+		}
+		list = NULL;
+		if (stmt->kind == STMT_IF && strncmp(rest, "/then", 5) == 0) {
+			list = stmt->if_.thenBlock;
+			rest += 5;
+		} else if (stmt->kind == STMT_IF && strncmp(rest, "/else", 5) == 0) {
+			list = stmt->if_.elseBlock;
+			rest += 5;
+		} else if (stmt->kind == STMT_CHOICE && sscanf(rest, "/opt:%d%n", &index, &length) == 1) {
+			ChoiceOption * opt = stmt->choice.options;
+			while (opt != NULL && index > 0) { opt = opt->next; index--; }
+			if (opt != NULL && index == 0) list = opt->body;
+			rest += length;
+		}
+		if (list == NULL) return false;
+	}
+	*endList = list;
+	return list != NULL;
+}
+
+static bool _resolvePath(Story * story, const char * path, StatementList ** list, Statement ** stmt) {
+	*list = NULL;
+	*stmt = NULL;
+	if (story == NULL || story->scenes == NULL || path == NULL) return false;
+	if (strncmp(path, "scene:", 6) != 0) return false;
+	path += 6;
+	/* A scene name can contain '/', so try every scene whose name starts the path. */
+	for (Scene * s = story->scenes->head; s != NULL; s = s->next) {
+		size_t length = strlen(s->name);
+		if (strncmp(path, s->name, length) != 0) continue;
+		if (_followPath(s->statements, path + length, list, stmt)) return true;
+	}
+	return false;
+}
 
 char * StoryLoader_encodeListPath(Story * story, StatementList * list) {
-	if (story == NULL || list == NULL) return NULL;
-	for (Scene * s = story->scenes->head; s != NULL; s = s->next) {
-		if (s->statements == list) {
-			size_t len = strlen("scene:") + strlen(s->name) + 1;
-			char * path = (char *) malloc(len);
-			snprintf(path, len, "scene:%s", s->name);
-			return path;
-		}
-		int stmtIdx = 0;
-		for (Statement * stmt = s->statements->head; stmt != NULL; stmt = stmt->next) {
-			if (stmt->kind == STMT_IF) {
-				if (stmt->if_.thenBlock == list) {
-					size_t len = strlen("scene:") + strlen(s->name) + strlen("/stmt:0/then") + 1;
-					char * path = (char *) malloc(len);
-					snprintf(path, len, "scene:%s/stmt:%d/then", s->name, stmtIdx);
-					return path;
-				}
-				if (stmt->if_.elseBlock == list) {
-					size_t len = strlen("scene:") + strlen(s->name) + strlen("/stmt:0/else") + 1;
-					char * path = (char *) malloc(len);
-					snprintf(path, len, "scene:%s/stmt:%d/else", s->name, stmtIdx);
-					return path;
-				}
-			}
-			if (stmt->kind == STMT_CHOICE) {
-				int optIdx = 0;
-				for (ChoiceOption * opt = stmt->choice.options; opt != NULL; opt = opt->next) {
-					if (opt->body == list) {
-						size_t len = strlen("scene:") + strlen(s->name) + strlen("/stmt:0/opt:0") + 1;
-						char * path = (char *) malloc(len);
-						snprintf(path, len, "scene:%s/stmt:%d/opt:%d", s->name, stmtIdx, optIdx);
-						return path;
-					}
-					optIdx++;
-				}
-			}
-			stmtIdx++;
-		}
-	}
-	return NULL;
+	return list != NULL ? _encodePath(story, list, NULL) : NULL;
 }
 
 StatementList * StoryLoader_resolveListPath(Story * story, const char * path) {
-	if (story == NULL || path == NULL) return NULL;
-	if (strncmp(path, "scene:", 6) != 0) return NULL;
-	const char * sceneName = path + 6;
-	const char * rest = strchr(sceneName, '/');
-	size_t nameLen = (rest != NULL) ? (size_t)(rest - sceneName) : strlen(sceneName);
-
-	Scene * scene = NULL;
-	for (Scene * s = story->scenes->head; s != NULL; s = s->next) {
-		if (strlen(s->name) == nameLen && strncmp(s->name, sceneName, nameLen) == 0) {
-			scene = s;
-			break;
-		}
-	}
-	if (scene == NULL) return NULL;
-	if (rest == NULL) return scene->statements;
-
-	rest++;
-	int stmtIdx;
-	if (sscanf(rest, "stmt:%d", &stmtIdx) != 1) return NULL;
-	const char * p = rest;
-	while (*p != '\0' && *p != '/') p++;
-	if (*p != '/') return NULL;
-	p++;
-
-	Statement * stmt = StoryLoader_getStatementAtIndex(scene->statements, stmtIdx);
-	if (stmt == NULL) return NULL;
-
-	if (strcmp(p, "then") == 0) {
-		if (stmt->kind != STMT_IF) return NULL;
-		return stmt->if_.thenBlock;
-	}
-	if (strcmp(p, "else") == 0) {
-		if (stmt->kind != STMT_IF) return NULL;
-		return stmt->if_.elseBlock;
-	}
-	if (strncmp(p, "opt:", 4) == 0) {
-		int optIdx;
-		if (sscanf(p, "opt:%d", &optIdx) != 1) return NULL;
-		if (stmt->kind != STMT_CHOICE) return NULL;
-		ChoiceOption * opt = stmt->choice.options;
-		int idx = 0;
-		while (opt != NULL && idx < optIdx) { opt = opt->next; idx++; }
-		return opt != NULL ? opt->body : NULL;
-	}
-	return NULL;
+	StatementList * list;
+	Statement * stmt;
+	_resolvePath(story, path, &list, &stmt);
+	return list;
 }
 
 char * StoryLoader_encodeStatementPath(Story * story, Statement * stmt) {
-	if (story == NULL || stmt == NULL) return NULL;
-	for (Scene * s = story->scenes->head; s != NULL; s = s->next) {
-		int idx = 0;
-		for (Statement * st = s->statements->head; st != NULL; st = st->next) {
-			if (st == stmt) {
-				size_t len = strlen("scene:") + strlen(s->name) + strlen("/stmt:0") + 1;
-				char * path = (char *) malloc(len);
-				snprintf(path, len, "scene:%s/stmt:%d", s->name, idx);
-				return path;
-			}
-			idx++;
-		}
-	}
-	return NULL;
+	return stmt != NULL ? _encodePath(story, NULL, stmt) : NULL;
 }
 
 Statement * StoryLoader_resolveStatementPath(Story * story, const char * path) {
-	if (story == NULL || path == NULL) return NULL;
-	if (strncmp(path, "scene:", 6) != 0) return NULL;
-	const char * sceneName = path + 6;
-	const char * rest = strchr(sceneName, '/');
-	if (rest == NULL) return NULL;
-	size_t nameLen = (size_t)(rest - sceneName);
-
-	Scene * scene = NULL;
-	for (Scene * s = story->scenes->head; s != NULL; s = s->next) {
-		if (strlen(s->name) == nameLen && strncmp(s->name, sceneName, nameLen) == 0) {
-			scene = s;
-			break;
-		}
-	}
-	if (scene == NULL) return NULL;
-
-	rest++;
-	int stmtIdx;
-	if (sscanf(rest, "stmt:%d", &stmtIdx) != 1) return NULL;
-	return StoryLoader_getStatementAtIndex(scene->statements, stmtIdx);
+	StatementList * list;
+	Statement * stmt;
+	_resolvePath(story, path, &list, &stmt);
+	return stmt;
 }
 
 int StoryLoader_getStatementIndex(StatementList * list, Statement * stmt) {

@@ -78,6 +78,16 @@ if (CMAKE_C_COMPILER_ID STREQUAL "GNU")
 	# The player looks for its fonts next to its own binary.
 	file(COPY src/main/resources/fonts DESTINATION ${CMAKE_BINARY_DIR})
 	target_link_libraries(storyscript-player raylib m)
+
+	# Checks that saved games are restored. It runs without a window.
+	add_executable(storyscript-save-test
+		src/test/c/player/SaveLoadTest.c
+		src/main/c/player/vendor/cJSON.c
+		src/main/c/player/runtime/StoryLoader.c
+		src/main/c/player/runtime/ExpressionEvaluator.c
+		src/main/c/player/runtime/Engine.c
+	)
+	target_link_libraries(storyscript-save-test raylib m)
 else ()
 	message(NOTICE "The C compiler is unknown.")
 endif ()

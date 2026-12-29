@@ -53,6 +53,21 @@ else
 fi
 echo ""
 
+echo "Player should restore a saved game at any point..."
+echo ""
+
+SAVE_TEST_FILE="src/test/c/accept/14-nested-save"
+cat "$SAVE_TEST_FILE" | ".build/storyscript-compiler" "$SAVE_TEST_FILE" >/dev/null 2>&1
+SAVE_OUTPUT="$("./.build/storyscript-save-test" ".build/story.json" 2>/dev/null)"
+SAVE_RESULT="$?"
+if [ "$SAVE_RESULT" == "0" ]; then
+	echo -e "    save and load, ${GREEN}restored${OFF} ($SAVE_OUTPUT)"
+else
+	STATUS=1
+	echo -e "    save and load, ${RED}broken${OFF} ($SAVE_OUTPUT)"
+fi
+echo ""
+
 echo "Player should run a compiled story without crashing..."
 echo ""
 
