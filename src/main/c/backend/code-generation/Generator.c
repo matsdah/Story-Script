@@ -346,20 +346,27 @@ static void _writeProgram(FILE * stream, Program * program, const char * sourceP
 
 /* PUBLIC FUNCTIONS */
 
-void executeGenerator(CompilerState * compilerState) {
+CompilationStatus executeGenerator(CompilerState * compilerState) {
 	if (compilerState == NULL || compilerState->abstractSyntaxtTree == NULL) {
 		logError(_logger, "Cannot generate output because AST is missing.");
-		return;
+		return FAILED;
 	}
 	Program * program = (Program *) compilerState->abstractSyntaxtTree;
 	const char * sourcePath = compilerState->sourcePath == NULL ? "" : compilerState->sourcePath;
 	FILE * stream = fopen(_outputPath, "w");
 	if (stream == NULL) {
 		logError(_logger, "Cannot open output file: %s", _outputPath);
-		return;
+		return FAILED;
 	}
 	_writeProgram(stream, program, sourcePath == NULL ? "" : sourcePath);
 	fputs("\n", stream);
-	fclose(stream);
+	/* The stream is buffered, so some write errors only appear when it is closed. */
+	bool failed = ferror(stream) != 0;
+	failed = fclose(stream) != 0 || failed;
+	if (failed) {
+		logError(_logger, "Cannot write the whole output file: %s", _outputPath);
+		return FAILED;
+	}
 	logDebugging(_logger, "JSON output written to %s", _outputPath);
+	return SUCCEEDED;
 }

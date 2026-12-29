@@ -3,6 +3,7 @@
 
 #include "../../frontend/syntactic-analysis/AbstractSyntaxTree.h"
 #include "../../support/logging/Logger.h"
+#include "../../support/type/CompilationStatus.h"
 #include "../../support/type/CompilerState.h"
 #include "../../support/type/ModuleDestructor.h"
 #include <stdio.h>
@@ -11,8 +12,9 @@
 ModuleDestructor initializeGeneratorModule();
 
 /**
- * Generates the JSON output using the current compiler state.
+ * Generates the JSON output using the current compiler state. Fails if the
+ * output file cannot be written.
  */
-void executeGenerator(CompilerState * compilerState);
+CompilationStatus executeGenerator(CompilerState * compilerState);
 
 #endif

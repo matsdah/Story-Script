@@ -189,7 +189,7 @@ Qué verifican:
 
 - **Casos válidos:** los programas de `src/test/c/accept/` deben compilar y terminar con `0`.
 - **Casos inválidos:** los programas de `src/test/c/reject/` deben terminar con un código distinto de cero, por errores sintácticos o semánticos.
-- **Generación de JSON:** después de compilar `01-linear-scene`, `.build/story.json` no puede quedar vacío.
+- **Generación de JSON:** después de compilar `01-linear-scene`, `.build/story.json` no puede quedar vacío. Si no se puede escribir, el compilador debe terminar con `1`.
 - **Guardado:** `SaveLoadTest.c` recorre los caminos de `14-nested-save`, guarda en cada pausa y comprueba que la partida cargada siga igual. No necesita pantalla.
 - **Prueba del reproductor:** compila `06-graphics` y abre el reproductor, con `xvfb-run` si no hay pantalla, para comprobar que no falle.
 

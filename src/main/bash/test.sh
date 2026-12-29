@@ -53,6 +53,29 @@ else
 fi
 echo ""
 
+echo "Compiler should fail when it cannot write the JSON output..."
+echo ""
+
+COMPILER="$PWD/.build/storyscript-compiler"
+OUTPUT_TEST_FILE="$PWD/src/test/c/accept/01-linear-scene"
+OUTPUT_TEST_PATH="$(mktemp -d)"
+check_output_failure() {
+	(cd "$OUTPUT_TEST_PATH" && "$COMPILER" "$OUTPUT_TEST_FILE" <"$OUTPUT_TEST_FILE" >/dev/null 2>&1)
+	RESULT="$?"
+	if [ "$RESULT" == "1" ]; then
+		echo -e "    $1, ${GREEN}and it fails${OFF} (status $RESULT)"
+	else
+		STATUS=1
+		echo -e "    $1, ${RED}but it does not fail as expected${OFF} (status $RESULT)"
+	fi
+}
+check_output_failure "missing .build folder"
+mkdir "$OUTPUT_TEST_PATH/.build"
+ln -s /dev/full "$OUTPUT_TEST_PATH/.build/story.json"
+check_output_failure "full disk"
+rm -r "$OUTPUT_TEST_PATH"
+echo ""
+
 echo "Player should restore a saved game at any point..."
 echo ""
 

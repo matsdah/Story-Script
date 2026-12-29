@@ -47,7 +47,11 @@ const int main(const int length, const char ** arguments) {
 			compilationStatus = FAILED;
 		}
 		else {
-			executeGenerator(&compilerState);
+			compilationStatus = executeGenerator(&compilerState);
+			if (compilationStatus != SUCCEEDED) {
+				logError(logger, "The code-generation phase cannot write the output.");
+				compilationStatus = FAILED;
+			}
 		}
 	}
 	logDebugging(logger, "Releasing AST resources...");
