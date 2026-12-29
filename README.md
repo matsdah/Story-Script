@@ -32,14 +32,18 @@ Trabajo Práctico Especial de Teoría de Lenguajes y Autómatas, [ITBA](https://
 ## Contenido
 
 - [Inicio rápido](#inicio-rápido)
-- [Referencia del lenguaje](#referencia-del-lenguaje)
 - [Arquitectura del proyecto](#arquitectura-del-proyecto)
 - [Compilar y ejecutar](#compilar-y-ejecutar)
 - [Tests](#tests)
-- [Esquema del JSON de salida](#esquema-del-json-de-salida)
 - [Entorno de desarrollo con Docker](#entorno-de-desarrollo-con-docker)
 - [Integración continua](#integración-continua)
 - [Problemas frecuentes](#problemas-frecuentes)
+
+En páginas aparte:
+
+- [Referencia del lenguaje](docs/lenguaje.md)
+- [Esquema del JSON de salida](docs/json.md)
+- Informes del trabajo práctico: [primera entrega](docs/informes/primer-entregable.pdf) y [tercera entrega](docs/informes/tercer-entregable.pdf)
 
 ---
 
@@ -58,231 +62,7 @@ src/main/bash/run.sh examples/demo.story
 src/main/bash/play.sh
 ```
 
-La historia de demostración, *El farol del bosque*, tiene tres finales y usa **todas las construcciones del lenguaje**. Está en `examples/demo.story`, y sus personajes y recursos se cargan desde `examples/elenco.story`.
-
----
-
-## Referencia del lenguaje
-
-### Declaraciones
-
-Todas las declaraciones son globales y deben ir antes de las escenas.
-
-#### Personaje
-
-```story
-character "Nombre visible" as id color #RRGGBB;
-```
-
-Ejemplo:
-
-```story
-character "Aria" as aria color #FF5733;
-```
-
-#### Recurso
-
-```story
-asset id = "ruta/al/archivo";
-```
-
-Las rutas de los recursos son **relativas a `.build/story.json`**, es decir, a la carpeta `.build/`. Para usar archivos de la raíz del repositorio, anteponé `../`:
-
-```story
-asset bg = "../src/test/assets/img/background.png";
-asset bgm = "../src/test/assets/audio/music.wav";
-```
-
-#### Variable global
-
-```story
-set id = expresion;
-set id += expresion;
-set id -= expresion;
-```
-
-Ejemplo:
-
-```story
-set score = 0;
-set score += 10;
-set score -= 5;
-```
-
-### Escenas
-
-La historia se ejecuta dentro de escenas. La primera que se declara es el punto de entrada, y el reproductor usa su nombre como título de la historia.
-
-```story
-scene "NombreDeEscena" {
-    // sentencias...
-}
-```
-
-### Sentencias
-
-Todas las sentencias ejecutables van dentro de un bloque `scene`.
-
-#### Diálogo
-
-```story
-idPersonaje "Texto a mostrar.";
-```
-
-Ejemplo:
-
-```story
-aria "Te damos la bienvenida.";
-```
-
-#### Mostrar y ocultar imágenes
-
-```story
-show background assetId;
-show sprite assetId;
-hide background assetId;
-hide sprite assetId;
-```
-
-Ejemplo:
-
-```story
-show background bg_forest;
-show sprite char_hero;
-hide sprite char_hero;
-```
-
-#### Reproducir y detener audio
-
-```story
-play music assetId;
-play sound assetId;
-stop music assetId;
-stop sound assetId;
-```
-
-Ejemplo:
-
-```story
-play music bgm_theme;
-play sound sfx_click;
-stop sound sfx_click;
-stop music bgm_theme;
-```
-
-#### Decisión
-
-```story
-choice {
-    "Texto de la opción" {
-        // sentencias de esta rama
-    }
-    "Otra opción" {
-        // sentencias de esta rama
-    }
-}
-```
-
-Ejemplo:
-
-```story
-choice {
-    "Ir por lo seguro" {
-        aria "Una sabia elección.";
-        goto "Final_Seguro";
-    }
-    "Entrar a la cueva" {
-        aria "Valiente, pero arriesgado.";
-        goto "Final_Oscuro";
-    }
-}
-```
-
-#### If / Else
-
-```story
-if (expresion operador expresion) {
-    // si se cumple
-} else {
-    // si no se cumple (opcional)
-}
-```
-
-Operadores de comparación: `<`, `<=`, `>`, `>=`, `==`, `!=`.
-
-Ejemplo:
-
-```story
-if (score > 5) {
-    aria "¡Gran puntaje!";
-} else {
-    aria "A seguir intentando.";
-}
-```
-
-#### Set (dentro de una escena)
-
-Tiene la misma sintaxis que el `set` global, pero va dentro de una escena:
-
-```story
-set lives -= 1;
-set total = (points * 2) + bonus;
-```
-
-#### Goto
-
-Salta a otra escena, sin condiciones:
-
-```story
-goto "EscenaDestino";
-```
-
-La escena de destino tiene que existir; lo verifica el analizador semántico.
-
-#### End
-
-Termina la ejecución:
-
-```story
-end;
-```
-
-### Expresiones
-
-Las expresiones trabajan solo con enteros y admiten:
-
-- Literales enteros: `42`, `0`, `-3`
-- Identificadores (variables): `score`, `bonus`
-- Paréntesis para agrupar: `(a + b) * 2`
-- Operadores aritméticos (`* /` tienen precedencia sobre `+ -`):
-  - `+` suma
-  - `-` resta
-  - `*` multiplicación
-  - `/` división
-
-Ejemplo:
-
-```story
-set result = (score + bonus) * 2 - 5;
-```
-
-### Comentarios
-
-```story
-// Comentario de una línea
-
-/*
- * Comentario de varias líneas
- */
-```
-
-### Cargar otros archivos (avanzado)
-
-```story
-load "otro_archivo.story";
-```
-
-El analizador léxico apila el archivo cargado como entrada e incorpora sus declaraciones y escenas en ese punto.
+La historia de demostración, *El farol del bosque*, tiene tres finales y usa **todas las construcciones del lenguaje**. Está en `examples/demo.story`, y sus personajes y recursos se cargan desde `examples/elenco.story`. Para escribir la tuya, seguí con la [referencia del lenguaje](docs/lenguaje.md).
 
 ---
 
@@ -338,6 +118,8 @@ src/test/
   c/accept/                       # Tests de integración que deben compilar
   c/reject/                       # Tests de integración que deben fallar
   assets/                         # Imágenes y audios de la demostración y los tests, con sus generadores
+
+docs/                             # Referencia del lenguaje, esquema del JSON e informes
 
 examples/
   demo.story                      # El farol del bosque, la historia de demostración
@@ -412,62 +194,10 @@ Qué verifican:
 ### Correr un solo test
 
 ```bash
-cat src/test/c/accept/01-linear-scene | .build/Flex-Bison-Compiler src/test/c/accept/01-linear-scene
+src/main/bash/run.sh src/test/c/accept/01-linear-scene; echo $?
 ```
 
----
-
-## Esquema del JSON de salida
-
-Cuando la compilación termina bien, `.build/story.json` tiene esta forma:
-
-```json
-{
-  "meta": {
-    "version": "1.0",
-    "source": "path/to/input.story"
-  },
-  "actors": [
-    { "id": "aria", "name": "Aria", "color": "#FF5733" }
-  ],
-  "assets": [
-    { "id": "bg_forest", "path": "assets/img/forest.png" }
-  ],
-  "declarations": [
-    { "kind": "set", "identifier": "score", "op": "=", "expression": { ... } }
-  ],
-  "scenes": [
-    {
-      "name": "Intro",
-      "statements": [
-        { "kind": "show", "target": "background", "resourceId": "bg_forest" },
-        { "kind": "dialogue", "actorId": "aria", "text": "Hello!" },
-        { "kind": "choice", "options": [
-          { "text": "Yes", "statements": [ ... ] },
-          { "text": "No",  "statements": [ ... ] }
-        ]},
-        { "kind": "if", "condition": { ... }, "then": [ ... ], "else": [ ... ] },
-        { "kind": "goto", "scene": "NextScene" },
-        { "kind": "end" }
-      ]
-    }
-  ]
-}
-```
-
-### Codificación de expresiones
-
-| Tipo | Campos |
-|------|--------|
-| entero | `{"kind":"integer","value":42}` |
-| identificador | `{"kind":"identifier","name":"score"}` |
-| binaria | `{"kind":"binary","op":"+","left":{...},"right":{...}}` |
-
-### Codificación de condiciones
-
-| Tipo | Campos |
-|------|--------|
-| comparación | `{"kind":"comparison","op":">","left":{...},"right":{...}}` |
+Un `0` al final indica que el programa fue aceptado.
 
 ---
 
@@ -527,7 +257,7 @@ asset bg = "../src/test/assets/img/background.png";
 Raylib necesita una pantalla para funcionar. Si no hay una:
 
 - `play.sh` **detecta** que falta `DISPLAY` y usa `xvfb-run --auto-servernum`.
-- Si ejecutás el reproductor directamente, usá: `xvfb-run --auto-servernum ./.build/Flex-Bison-Player .build/story.json`
+- Si ejecutás el reproductor directamente, usá: `xvfb-run --auto-servernum ./.build/storyscript-player .build/story.json`
 - En contenedores sin placa de sonido puede no haber audio. El reproductor contempla ese caso.
 
 ### AddressSanitizer informa fugas al salir

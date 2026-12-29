@@ -259,10 +259,10 @@ Statement * createIfStatement(Condition * cond, StatementList * thenBlock, State
 Statement * createEndStatement();
 
 ChoiceOption * createChoiceOption(char * text, StatementList * body);
-void appendChoiceOption(ChoiceOption ** head, ChoiceOption * option);	// Agrega una opción al final de la lista
+void appendChoiceOption(ChoiceOption ** head, ChoiceOption * option);	// Appends an option to the end of the list
 
 DeclarationList * createDeclarationList();
-void appendDeclaration(DeclarationList * list, Declaration * decl);	// Agrega una declaración al final de la lista
+void appendDeclaration(DeclarationList * list, Declaration * decl);	// Appends a declaration to the end of the list
 
 Declaration * createCharacterDeclaration(char * displayName, char * identifier, char * color);
 Declaration * createAssetDeclaration(char * identifier, char * filePath);

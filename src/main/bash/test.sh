@@ -14,7 +14,7 @@ echo "Compiler should accept..."
 echo ""
 
 for test in $(ls src/test/c/accept/); do
-	cat "src/test/c/accept/$test" | ".build/Flex-Bison-Compiler" >/dev/null 2>&1
+	cat "src/test/c/accept/$test" | ".build/storyscript-compiler" >/dev/null 2>&1
 	RESULT="$?"
 	if [ "$RESULT" == "0" ]; then
 		echo -e "    $test, ${GREEN}and it does${OFF} (status $RESULT)"
@@ -29,7 +29,7 @@ echo "Compiler should reject..."
 echo ""
 
 for test in $(ls src/test/c/reject/); do
-	cat "src/test/c/reject/$test" | ".build/Flex-Bison-Compiler" >/dev/null 2>&1
+	cat "src/test/c/reject/$test" | ".build/storyscript-compiler" >/dev/null 2>&1
 	RESULT="$?"
 	if [ "$RESULT" != "0" ]; then
 		echo -e "    $test, ${GREEN}and it does${OFF} (status $RESULT)"
@@ -44,7 +44,7 @@ echo "JSON output should exist..."
 echo ""
 
 JSON_TEST_FILE="src/test/c/accept/01-linear-scene"
-cat "$JSON_TEST_FILE" | ".build/Flex-Bison-Compiler" "$JSON_TEST_FILE" >/dev/null 2>&1
+cat "$JSON_TEST_FILE" | ".build/storyscript-compiler" "$JSON_TEST_FILE" >/dev/null 2>&1
 if [ -s ".build/story.json" ]; then
 	echo -e "    story.json, ${GREEN}generated${OFF}"
 else
@@ -57,12 +57,12 @@ echo "Player should run a compiled story without crashing..."
 echo ""
 
 PLAYER_TEST_FILE="src/test/c/accept/06-graphics"
-cat "$PLAYER_TEST_FILE" | ".build/Flex-Bison-Compiler" "$PLAYER_TEST_FILE" >/dev/null 2>&1
+cat "$PLAYER_TEST_FILE" | ".build/storyscript-compiler" "$PLAYER_TEST_FILE" >/dev/null 2>&1
 if [ -n "${DISPLAY:-}" ] || command -v xvfb-run >/dev/null 2>&1; then
 	if [ -z "${DISPLAY:-}" ]; then
-		xvfb-run --auto-servernum "./.build/Flex-Bison-Player" ".build/story.json" >/dev/null 2>&1
+		xvfb-run --auto-servernum "./.build/storyscript-player" ".build/story.json" >/dev/null 2>&1
 	else
-		"./.build/Flex-Bison-Player" ".build/story.json" >/dev/null 2>&1
+		"./.build/storyscript-player" ".build/story.json" >/dev/null 2>&1
 	fi
 	PLAYER_RESULT="$?"
 	if [ "$PLAYER_RESULT" == "0" ]; then

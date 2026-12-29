@@ -41,6 +41,7 @@
 *.sh text eol=lf
 *.sln text eol=lf
 *.sql text eol=lf
+*.story text eol=lf
 *.svg text eol=lf
 *.tex text eol=lf
 *.tf text eol=lf
@@ -93,3 +94,6 @@ Dockerfile text eol=lf
 *.ogg binary
 *.wav binary
 *.webm binary
+
+# GitHub: .story is StoryScript, not Gherkin.
+*.story linguist-language=Text linguist-detectable=false

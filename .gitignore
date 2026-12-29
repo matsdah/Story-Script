@@ -4,6 +4,7 @@
 .DS_Store/
 /.build/
 /.git/
+/.idea/
 /.vs/
 /.vscode/
 /bin/

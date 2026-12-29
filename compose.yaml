@@ -1,5 +1,5 @@
 # @see https://docs.docker.com/compose/compose-file/
-name: "ar-edu-itba-atlyc"
+name: "storyscript"
 
 # @see https://docs.docker.com/reference/compose-file/extension/
 x-shared:
@@ -9,14 +9,14 @@ x-shared:
     LOGGING_LEVEL: "${LOGGING_LEVEL:-ALL}"
 
 networks:
-  ar-edu-itba-atlyc:
+  storyscript:
     attachable: true
     driver_opts:
       com.docker.network.bridge.host_binding_ipv4: "127.0.0.1"
     driver: "bridge"
     enable_ipv4: true
     enable_ipv6: false
-    name: "ar-edu-itba-atlyc"
+    name: "storyscript"
 
 services:
   compiler:
@@ -32,14 +32,12 @@ services:
         required: false
     environment:
       <<: *environment
-      DISPLAY: "${DISPLAY:-:0}"
+      DISPLAY: "${DISPLAY:-}"
     networks:
-      ar-edu-itba-atlyc:
-        aliases:
-          - "compiler.atlyc.itba.edu.ar"
+      - storyscript
     pull_policy: "missing"
     user: "ubuntu:ubuntu"
     volumes:
-      - ".:/home/ubuntu/Flex-Bison-Compiler"
+      - ".:/home/ubuntu/StoryScript"
       - "/tmp/.X11-unix:/tmp/.X11-unix"
-    working_dir: "/home/ubuntu/Flex-Bison-Compiler"
+    working_dir: "/home/ubuntu/StoryScript"

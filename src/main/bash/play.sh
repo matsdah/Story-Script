@@ -14,7 +14,7 @@ if [ ! -f "$STORY_JSON" ]; then
 fi
 
 if [ -z "${DISPLAY:-}" ] && command -v xvfb-run >/dev/null 2>&1; then
-	xvfb-run --auto-servernum "./.build/Flex-Bison-Player" "$STORY_JSON"
+	xvfb-run --auto-servernum "./.build/storyscript-player" "$STORY_JSON"
 else
-	"./.build/Flex-Bison-Player" "$STORY_JSON"
+	"./.build/storyscript-player" "$STORY_JSON"
 fi

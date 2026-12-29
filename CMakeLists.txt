@@ -3,7 +3,7 @@
 cmake_minimum_required(VERSION 3.28.3)
 
 # Name of the project and language to use (C, in this case).
-project(Flex-Bison-Compiler C)
+project(StoryScript C)
 
 # Selects the best strategy according to the available compiler in the system.
 # @see https://cmake.org/cmake/help/latest/variable/CMAKE_LANG_COMPILER_ID.html
@@ -44,7 +44,7 @@ if (CMAKE_C_COMPILER_ID STREQUAL "GNU")
 
 	# Defines the entry-point of the application, and the source-codes (*.c extension).
 	# The header files (*.h extension), are automatically included from the source-codes.
-	add_executable(Flex-Bison-Compiler
+	add_executable(storyscript-compiler
 		src/main/c/EntryPoint.c
 		src/main/c/frontend/Frontend.c
 		src/main/c/frontend/lexical-analysis/FlexActions.c
@@ -62,10 +62,10 @@ if (CMAKE_C_COMPILER_ID STREQUAL "GNU")
 	)
 
 	# Link final project and libraries.
-	target_link_libraries(Flex-Bison-Compiler raylib m)
+	target_link_libraries(storyscript-compiler raylib m)
 
 	# Defines the visual-novel player entry-point and its source files.
-	add_executable(Flex-Bison-Player
+	add_executable(storyscript-player
 		src/main/c/player/PlayerEntryPoint.c
 		src/main/c/player/vendor/cJSON.c
 		src/main/c/player/runtime/StoryLoader.c
@@ -77,7 +77,7 @@ if (CMAKE_C_COMPILER_ID STREQUAL "GNU")
 
 	# The player looks for its fonts next to its own binary.
 	file(COPY src/main/resources/fonts DESTINATION ${CMAKE_BINARY_DIR})
-	target_link_libraries(Flex-Bison-Player raylib m)
+	target_link_libraries(storyscript-player raylib m)
 else ()
 	message(NOTICE "The C compiler is unknown.")
 endif ()

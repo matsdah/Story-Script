@@ -61,7 +61,7 @@ static void _handleStoryInput(Engine * engine, StoryView * view) {
 
 const int main(const int length, const char ** arguments) {
 	if (length < 2) {
-		printf("Usage: Flex-Bison-Player <story.json>\n");
+		printf("Usage: storyscript-player <story.json>\n");
 		return 1;
 	}
 	const char * jsonPath = arguments[1];
