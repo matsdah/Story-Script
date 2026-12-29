@@ -32,6 +32,9 @@ Story * Engine_getStory(const Engine * engine);
 /* Media state */
 Texture2D Engine_getBackgroundTexture(const Engine * engine);
 Texture2D Engine_getSpriteTexture(const Engine * engine);
+/* Asset ids on screen, or NULL. Use these to detect changes: texture ids are recycled. */
+const char * Engine_getBackgroundId(const Engine * engine);
+const char * Engine_getSpriteId(const Engine * engine);
 void Engine_updateAudio(Engine * engine);
 
 bool Engine_saveState(Engine * engine, const char * savePath);
